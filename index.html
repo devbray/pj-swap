@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas PJ Swap</title>
+<meta name="description" content="Fill in your PJ sizes and find out who you're getting pajamas for!">
+<meta property="og:title" content="🎄 Christmas PJ Swap">
+<meta property="og:description" content="Fill in your PJ sizes and find out who you're getting pajamas for!">
+<meta name="theme-color" content="#123b2c">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">🎄 Christmas PJ Swap <span id="yr"></span></div>
+  <main class="card">
+
+    <section id="loading"><p class="center muted">Unwrapping…</p></section>
+
+    <section id="error" class="hidden">
+      <h1 id="errTitle">Hmm…</h1>
+      <p id="errMsg" class="muted"></p>
+    </section>
+
+    <section id="welcome" class="hidden">
+      <h1>Hi <span id="hiName"></span>! 🎅</h1>
+      <p>It's time for the Christmas PJ swap. Everyone gets new pajamas to wear on Christmas Day, picked by their Secret Santa.</p>
+      <p>First, tell your Secret Santa your sizes. Then you'll find out who <em>you're</em> getting PJs for.</p>
+      <p class="muted small">🤫 Nobody else can see who you got. Keep it a secret!</p>
+      <button class="btn" id="startBtn" type="button">Let's go 🎄</button>
+    </section>
+
+    <section id="form" class="hidden">
+      <h1>Your PJ sizes</h1>
+      <p class="muted">Your Secret Santa will see these, but not who they are.</p>
+      <form id="sizeForm" novalidate>
+        <div class="field">
+          <span class="label" id="topLbl">Top / shirt size</span>
+          <div class="chips" id="topChips" role="radiogroup" aria-labelledby="topLbl"></div>
+          <input type="text" class="other hidden" id="topOther" maxlength="40" placeholder="e.g. Kids 10/12, Women's L Tall" aria-label="Other top size">
+        </div>
+        <div class="field">
+          <span class="label" id="botLbl">Bottom / pants size</span>
+          <div class="chips" id="botChips" role="radiogroup" aria-labelledby="botLbl"></div>
+          <input type="text" class="other hidden" id="botOther" maxlength="40" placeholder="e.g. Men's M Tall, Kids 8" aria-label="Other bottom size">
+        </div>
+        <div class="field">
+          <label class="label" for="notes">Anything else? <span class="muted small">(optional)</span></label>
+          <textarea id="notes" maxlength="500" placeholder="Favorite colors, fit (loose or snug), pant length, &quot;no onesies please&quot;…"></textarea>
+        </div>
+        <p class="error-text hidden" id="formErr"></p>
+        <button class="btn" type="submit" id="saveBtn">Save &amp; see my match 🎁</button>
+      </form>
+    </section>
+
+    <section id="reveal" class="hidden">
+      <div id="openedWarn" class="notice warn hidden"></div>
+      <h1 class="center">Your Secret Santa match</h1>
+      <button class="gift" id="gift" type="button" aria-label="Open the present to reveal your match">
+        <span class="lid"></span><span class="box"></span>
+      </button>
+      <p class="center muted small" id="tapHint">Tap the present (make sure no one's peeking!)</p>
+
+      <div id="match" class="match hidden">
+        <p class="center match-label">You're getting PJs for</p>
+        <p class="center match-name" id="matchName"></p>
+        <div id="theirSizes"></div>
+        <div id="eventNote" class="notice hidden"></div>
+        <button class="btn secondary" id="hideBtn" type="button">Hide it again</button>
+      </div>
+
+      <hr>
+      <h2>Your sizes</h2>
+      <div id="mySizes"></div>
+      <button class="btn secondary" id="editBtn" type="button">Change my sizes</button>
+      <p class="muted small center" style="margin-top:18px">Want to check back later? Just tap the link in your text again.</p>
+    </section>
+
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const VIEWS = ["loading", "error", "welcome", "form", "reveal"];
+  const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "Other"];
+  let me = null;      // { g: giver, r: receiver, y: year }
+  let people = [];
+
+  function show(v) {
+    VIEWS.forEach((x) => $(x).classList.toggle("hidden", x !== v));
+    window.scrollTo(0, 0);
+  }
+  function fail(title, msg) {
+    $("errTitle").textContent = title;
+    $("errMsg").textContent = msg;
+    show("error");
+  }
+  const myRow = () => PJ.findPerson(people, me.g);
+  const theirRow = () => PJ.findPerson(people, me.r);
+
+  // ---------- size chips ----------
+  function buildChips(container, group, otherInput) {
+    SIZES.forEach((s) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = group;
+      input.value = s;
+      const span = document.createElement("span");
+      span.textContent = s;
+      label.append(input, span);
+      container.appendChild(label);
+      input.addEventListener("change", () => {
+        otherInput.classList.toggle("hidden", s !== "Other");
+        if (s === "Other") otherInput.focus();
+      });
+    });
+  }
+  function setChoice(group, otherInput, value) {
+    value = String(value || "");
+    const radios = document.querySelectorAll(`input[name="${group}"]`);
+    radios.forEach((r) => (r.checked = false));
+    otherInput.classList.add("hidden");
+    otherInput.value = "";
+    if (!value) return;
+    const match = Array.from(radios).find((r) => r.value === value && value !== "Other");
+    if (match) match.checked = true;
+    else {
+      radios[radios.length - 1].checked = true;
+      otherInput.classList.remove("hidden");
+      otherInput.value = value;
+    }
+  }
+  function getChoice(group, otherInput) {
+    const r = document.querySelector(`input[name="${group}"]:checked`);
+    if (!r) return "";
+    return r.value === "Other" ? otherInput.value.trim() : r.value;
+  }
+
+  function sizesBox(row, emptyText) {
+    const box = document.createElement("div");
+    box.className = "sizes";
+    if (!PJ.hasSizes(row)) {
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.style.margin = "0";
+      p.textContent = emptyText;
+      box.appendChild(p);
+      return box;
+    }
+    const dl = document.createElement("dl");
+    const add = (k, v) => {
+      if (!v) return;
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      dl.append(dt, dd);
+    };
+    add("Top", row.top);
+    add("Bottom", row.bottom);
+    add("Notes", row.notes);
+    box.appendChild(dl);
+    return box;
+  }
+
+  // ---------- screens ----------
+  function showForm() {
+    const r = myRow() || {};
+    setChoice("top", $("topOther"), r.top);
+    setChoice("bot", $("botOther"), r.bottom);
+    $("notes").value = r.notes || "";
+    $("formErr").classList.add("hidden");
+    show("form");
+  }
+
+  function renderTheirSizes() {
+    const wrap = $("theirSizes");
+    wrap.innerHTML = "";
+    const h = document.createElement("p");
+    h.className = "label";
+    h.style.marginBottom = "8px";
+    h.textContent = "Their sizes";
+    wrap.appendChild(h);
+    wrap.appendChild(sizesBox(theirRow(), `${me.r} hasn't filled in their sizes yet. Check back soon. Just tap your link again.`));
+    if (!PJ.hasSizes(theirRow())) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn secondary";
+      b.textContent = "Check again";
+      b.onclick = async () => {
+        b.disabled = true;
+        b.textContent = "Checking…";
+        try { people = await PJ.list(); } catch (e) {}
+        renderTheirSizes();
+      };
+      wrap.appendChild(b);
+    }
+  }
+
+  function showReveal() {
+    $("gift").classList.remove("open");
+    $("tapHint").classList.remove("hidden");
+    $("match").classList.add("hidden");
+    $("matchName").textContent = me.r;
+    renderTheirSizes();
+    const mine = $("mySizes");
+    mine.innerHTML = "";
+    mine.appendChild(sizesBox(myRow(), "You haven't added your sizes yet."));
+    show("reveal");
+  }
+
+  // Tamper check: the sheet remembers when each link was FIRST opened.
+  function handleOpened(prev) {
+    const key = "pj-opened-" + me.y + "-" + PJ.norm(me.g);
+    const warn = $("openedWarn");
+    warn.classList.add("hidden");
+    if (prev && !PJ.store.get(key)) {
+      warn.textContent = `Heads up: this link was first opened on ${PJ.fmtDate(prev)}. ` +
+        `If that was you on another phone or computer, no worries. If not, let the organizer know.`;
+      warn.classList.remove("hidden");
+    }
+    PJ.store.set(key, true);
+  }
+
+  // ---------- events ----------
+  $("startBtn").onclick = async () => {
+    const btn = $("startBtn");
+    btn.disabled = true;
+    try {
+      const res = await PJ.post({ action: "open", name: me.g });
+      handleOpened(res.firstOpened);
+    } catch (e) { /* not critical */ }
+    btn.disabled = false;
+    if (PJ.hasSizes(myRow())) showReveal();
+    else showForm();
+  };
+
+  $("sizeForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const top = getChoice("top", $("topOther"));
+    const bottom = getChoice("bot", $("botOther"));
+    const notes = $("notes").value.trim();
+    const err = $("formErr");
+    if (!top || !bottom) {
+      err.textContent = "Please pick both a top size and a bottom size.";
+      err.classList.remove("hidden");
+      return;
+    }
+    err.classList.add("hidden");
+    const btn = $("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    try {
+      await PJ.post({ action: "sizes", name: me.g, top, bottom, notes });
+      try { people = await PJ.list(); } catch (e2) {}
+      const r = myRow();
+      if (r) Object.assign(r, { top, bottom, notes });
+      else people.push({ name: me.g, top, bottom, notes });
+      showReveal();
+    } catch (e2) {
+      err.textContent = "Couldn't save. Check your internet connection and try again.";
+      err.classList.remove("hidden");
+    }
+    btn.disabled = false;
+    btn.textContent = "Save & see my match 🎁";
+  };
+
+  $("gift").onclick = () => {
+    if ($("gift").classList.contains("open")) return;
+    $("gift").classList.add("open");
+    $("tapHint").classList.add("hidden");
+    setTimeout(() => {
+      $("match").classList.remove("hidden");
+      $("match").scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 350);
+  };
+  $("hideBtn").onclick = () => {
+    $("match").classList.add("hidden");
+    $("gift").classList.remove("open");
+    $("tapHint").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  $("editBtn").onclick = showForm;
+
+  // ---------- start ----------
+  async function init() {
+    buildChips($("topChips"), "top", $("topOther"));
+    buildChips($("botChips"), "bot", $("botOther"));
+    if (PJ.cfg.year) $("yr").textContent = PJ.cfg.year;
+    if (PJ.cfg.note) {
+      $("eventNote").textContent = PJ.cfg.note;
+      $("eventNote").classList.remove("hidden");
+    }
+    const token = location.hash.slice(1);
+    if (!token) {
+      return fail("Use your personal link", "This page only works with the personal link you were texted. Open your text message and tap the link there.");
+    }
+    try {
+      me = await PJ.openToken(token);
+    } catch (e) {
+      return fail("That link didn't work", "It may have been cut off when it was copied. Tap the link in your text again, or ask the organizer to resend it.");
+    }
+    if (me.y) $("yr").textContent = me.y;
+    $("hiName").textContent = me.g;
+    if (!PJ.cfg.apiUrl) {
+      return fail("Almost ready!", "The organizer hasn't finished setting up the sign-up sheet yet. Try again later.");
+    }
+    try {
+      people = await PJ.list();
+    } catch (e) {
+      return fail("Couldn't connect", "Check your internet connection and refresh the page.");
+    }
+    $("startBtn").textContent = PJ.hasSizes(myRow()) ? "See my match 🎁" : "Let's go 🎄";
+    show("welcome");
+  }
+  init();
+})();
+</script>
+</body>
+</html>

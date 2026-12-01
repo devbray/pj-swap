@@ -328,7 +328,8 @@
     loading();
     try { await fetchMine(); }
     catch (e) {
-      if (/not signed in|isn't on the list/.test(e.message)) {
+      if (/isn't on the list/.test(e.message)) { signOut(); return showPick(); }
+      if (/not signed in/.test(e.message)) {
         const n = session.name;
         signOut();
         return showLogin(n, "Please unlock with your secret shrimp again.");

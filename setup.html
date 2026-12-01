@@ -40,8 +40,18 @@
     </section>
 
     <section class="card">
-      <h1>2. Send the link</h1>
-      <p>Everyone gets the <strong>same link</strong>. Send it in your family group chat. Each person taps their name, adds sizes, and makes a secret shrimp.</p>
+      <h1>2. Draw names</h1>
+      <div id="drawState"></div>
+      <label class="check"><input type="checkbox" id="noMutual" checked><span>Try to avoid two people getting each other (A gets B and B gets A).</span></label>
+      <p class="error-text hidden" id="drawErr"></p>
+      <button class="btn" id="drawBtn" type="button">Draw names 🎲</button>
+      <button class="btn link hidden" id="undrawBtn" type="button">Undo the draw</button>
+      <p class="muted small center" style="margin-top:10px">The Google script draws names and keeps them hidden. Matches never appear on this page or in the sheet. Each person sees only their own.</p>
+    </section>
+
+    <section class="card">
+      <h1>3. Send the link</h1>
+      <p>Everyone gets the <strong>same link</strong>. Send it in your family group chat. Each person taps their name, adds sizes, makes a secret shrimp, and sees their match right away.</p>
       <div class="linkbox" id="siteUrl"></div>
       <div class="btn-row">
         <button class="btn" id="shareBtn" type="button">Share</button>
@@ -50,20 +60,10 @@
     </section>
 
     <section class="card">
-      <h1>3. Who's joined?</h1>
+      <h1>4. Who's joined?</h1>
       <div id="status"></div>
       <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
-      <p class="muted small" style="margin-top:12px"><strong>Reset</strong> is for someone who forgot their secret shrimp. They'll join again (their sizes are kept). If names were already drawn, you'll need to draw again afterwards.</p>
-    </section>
-
-    <section class="card">
-      <h1>4. Draw names</h1>
-      <div id="drawState"></div>
-      <label class="check"><input type="checkbox" id="noMutual" checked><span>Try to avoid two people getting each other (A gets B and B gets A).</span></label>
-      <p class="error-text hidden" id="drawErr"></p>
-      <button class="btn" id="drawBtn" type="button">Draw names 🎲</button>
-      <button class="btn link hidden" id="undrawBtn" type="button">Undo the draw</button>
-      <p class="muted small center" style="margin-top:10px">Each match is locked with that person's secret shrimp before it's saved. Nobody can see who got whom, not even you.</p>
+      <p class="muted small" style="margin-top:12px"><strong>Reset</strong> is for someone who forgot their secret shrimp. They tap their name and make a new one. Their sizes and their match stay the same.</p>
     </section>
 
     <p class="center"><button class="btn link" id="signOutBtn" type="button" style="color:#5a4a8a">Sign out of organizer</button></p>
@@ -84,7 +84,7 @@
   const byId = (id) => rows.find((r) => r.id === id);
   const errBox = (id, msg) => { const e = $(id); e.textContent = msg || ""; e.classList.toggle("hidden", !msg); };
   const siteUrl = new URL("./", location.href).href;
-  const message = `🦐🌈 It's Christmas PJ swap time! Tap the link, pick your name, add your PJ sizes and make your secret shrimp. Once everyone's in, we'll draw names! ${siteUrl}`;
+  const message = `🦐🌈 It's Christmas PJ swap time! Tap the link, pick your name, add your PJ sizes and make your secret shrimp. Then find out who you're getting PJs for! ${siteUrl}`;
 
   // ---------- sign in ----------
   $("authForm").onsubmit = async (e) => {
@@ -216,11 +216,11 @@
     if (!people.length) { box.innerHTML = '<p class="muted">Save your list first.</p>'; return; }
     const t = document.createElement("table");
     t.className = "status";
-    t.innerHTML = "<thead><tr><th>Name</th><th>Joined</th><th>Saw match</th><th></th></tr></thead>";
+    t.innerHTML = "<thead><tr><th>Name</th><th>Joined</th><th>Sizes</th><th>Saw match</th><th></th></tr></thead>";
     const tb = document.createElement("tbody");
     people.forEach((p) => {
       const tr = document.createElement("tr");
-      [p.name, p.joined ? "✓" : "Not yet", p.viewed ? "✓" : (drawn ? "Not yet" : "–")].forEach((v) => {
+      [p.name, p.joined ? "✓" : "–", p.hasSizes ? "✓" : "–", p.viewed ? "✓" : "–"].forEach((v) => {
         const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
       });
       const td = document.createElement("td");
@@ -228,8 +228,7 @@
         const b = document.createElement("button");
         b.type = "button"; b.className = "btn small secondary"; b.textContent = "Reset";
         b.onclick = async () => {
-          if (!confirm(`Reset ${p.name}? They'll need to join again and make a new secret shrimp.` +
-            (drawn ? `\n\nNames are already drawn, so you'll need to draw again once ${p.name} rejoins. Everyone gets a new match.` : ""))) return;
+          if (!confirm(`Reset ${p.name}'s secret shrimp? They'll tap their name and make a new one. Their sizes and match stay the same.`)) return;
           b.disabled = true;
           try { await adminPost({ action: "admin_reset", name: p.name }); await refresh(); }
           catch (err) { alert(err.message); b.disabled = false; }
@@ -251,36 +250,27 @@
   // ---------- draw ----------
   function renderDraw() {
     const state = $("drawState");
-    const joined = people.filter((p) => p.joined).length;
-    const missing = people.some((p) => p.joined && !p.hasMatch);
-    if (drawn && missing) {
-      state.innerHTML = '<div class="notice warn">Someone was reset after the draw. Once they rejoin, draw again.</div>';
-    } else if (drawn) {
-      state.innerHTML = '<div class="notice good"><strong>✓ Names are drawn!</strong> Tell everyone to open the link again to see who they got.</div>';
-    } else if (people.length && joined === people.length) {
-      state.innerHTML = '<div class="notice good">Everyone has joined. Ready to draw!</div>';
+    if (drawn) {
+      state.innerHTML = '<div class="notice good"><strong>✓ Names are drawn!</strong> Send everyone the link.</div>';
+    } else if (people.length >= 3) {
+      state.innerHTML = '<p class="muted">Your list is saved. Draw whenever you\'re ready, then send the link.</p>';
     } else {
-      state.innerHTML = `<p class="muted">You can draw once everyone has joined (${joined} of ${people.length} so far).</p>`;
+      state.innerHTML = '<p class="muted">Save your list first (at least 3 people).</p>';
     }
     $("drawBtn").textContent = drawn ? "Draw again 🎲" : "Draw names 🎲";
-    $("drawBtn").disabled = !people.length || joined < people.length;
+    $("drawBtn").disabled = people.length < 3;
     $("undrawBtn").classList.toggle("hidden", !drawn);
   }
 
   $("drawBtn").onclick = async () => {
     errBox("drawErr", "");
+    const unsaved = rows.filter((r) => r.name.trim()).length !== people.length;
+    if (!drawn && unsaved && !confirm("Your list has changes that aren't saved. Draw with the last saved list?")) return;
     if (drawn && !confirm("Draw again? Everyone gets a NEW match. Only do this if nobody has bought PJs yet!")) return;
-    const names = people.map((p) => p.name);
-    const blocked = people.filter((p) => p.partner).map((p) => [p.name, p.partner]);
-    const result = PJ.drawNames(names, blocked, $("noMutual").checked);
-    if (!result) return errBox("drawErr", "There's no way to draw names with these partner rules. Try removing a partner pairing.");
     $("drawBtn").disabled = true;
     $("drawBtn").textContent = "Drawing…";
     try {
-      const year = PJ.cfg.year || new Date().getFullYear();
-      const matches = {};
-      for (const p of people) matches[p.name] = await PJ.sealMatch(p.publicKey, { r: result.get(p.name), y: year });
-      await adminPost({ action: "admin_draw", matches });
+      await adminPost({ action: "admin_draw", avoidMutual: $("noMutual").checked });
       await refresh();
     } catch (err) {
       errBox("drawErr", err.message);

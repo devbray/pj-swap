@@ -6,7 +6,7 @@
 <title>Christmas PJ Swap</title>
 <meta name="description" content="Join the Christmas PJ swap: add your sizes and find out who you're getting pajamas for!">
 <meta property="og:title" content="🦐 Christmas PJ Swap 🌈">
-<meta property="og:description" content="Join the PJ swap: add your sizes and find out who you're getting pajamas for!">
+<meta property="og:description" content="Add your PJ sizes and find out who you're getting pajamas for!">
 <meta name="theme-color" content="#ffd6e0">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦐</text></svg>">
@@ -31,21 +31,21 @@
     <!-- Who are you? -->
     <section id="pick" class="hidden">
       <h1>Who are you? 🦐</h1>
-      <p class="muted">Tap your name.</p>
+      <p class="muted">Tap <strong>your</strong> name.</p>
       <div class="names" id="names"></div>
     </section>
 
     <!-- First visit: sizes + secret shrimp -->
     <section id="join" class="hidden">
       <h1>Hi <span class="jName"></span>! 🎄</h1>
-      <p>Everyone gets new PJs to wear on Christmas Day, picked by their Secret Santa. Add your sizes, then make your secret shrimp.</p>
+      <p>Everyone gets new PJs to wear on Christmas Day, picked by their Secret Santa. Add your sizes, make your secret shrimp, and you'll see who you're getting PJs for.</p>
       <form id="joinForm" novalidate>
         <h2 class="step"><span>1</span> Your PJ sizes</h2>
-        <p class="muted small">Your Secret Santa will see these.</p>
+        <p class="muted small">Only your Secret Santa will see these.</p>
         <div id="joinSizes"></div>
 
         <h2 class="step"><span>2</span> Make your secret shrimp</h2>
-        <p class="muted small">This is your password. You'll need it to see who you got, so pick something you'll remember!</p>
+        <p class="muted small">This is your password, so nobody else can peek at your match. Pick something you'll remember!</p>
         <span class="label">Pick your shrimp</span>
         <div class="shrimps" id="joinShrimp" role="radiogroup" aria-label="Pick your shrimp"></div>
         <div class="field">
@@ -55,7 +55,7 @@
         </div>
         <label class="check"><input type="checkbox" id="joinRemember" checked><span>Remember me on this phone</span></label>
         <p class="error-text hidden" id="joinErr"></p>
-        <button class="btn" type="submit" id="joinBtn">Join the swap 🦐</button>
+        <button class="btn" type="submit" id="joinBtn">Join &amp; see my match 🎁</button>
         <button class="btn link" type="button" data-back>← That's not me</button>
       </form>
     </section>
@@ -73,7 +73,7 @@
         <label class="check"><input type="checkbox" id="loginRemember" checked><span>Remember me on this phone</span></label>
         <p class="error-text hidden" id="loginErr"></p>
         <button class="btn" type="submit" id="loginBtn">Unlock 🔓</button>
-        <p class="muted small center" style="margin-top:14px">Forgot your shrimp? Ask the organizer to reset you.</p>
+        <p class="muted small center" style="margin-top:14px">Forgot your shrimp? Ask the organizer to reset you. You'll keep the same match.</p>
         <button class="btn link" type="button" data-back>← That's not me</button>
       </form>
     </section>
@@ -81,26 +81,20 @@
     <!-- Signed in -->
     <section id="home" class="hidden">
       <h1>Hi <span class="hName"></span>! <span id="myShrimp"></span></h1>
-
-      <div id="waiting" class="hidden">
-        <div class="notice good"><strong>You're in!</strong> Names haven't been drawn yet. Once everyone has joined, the organizer draws names. Then come back to this same link to see who you got.</div>
-        <p class="muted small" id="progress"></p>
-      </div>
-
-      <div id="drawn" class="hidden">
-        <h2 class="center">Your Secret Santa match</h2>
-        <button class="gift" id="gift" type="button" aria-label="Open the present to reveal your match">
-          <span class="lid"></span><span class="box"></span>
-        </button>
-        <p class="center muted small" id="tapHint">Tap the present (make sure no one's peeking!)</p>
-        <div id="match" class="match hidden">
-          <p class="center match-label">You're getting PJs for</p>
-          <p class="center match-name" id="matchName"></p>
-          <div id="theirSizes"></div>
-          <div id="eventNote" class="notice hidden"></div>
-          <p class="center muted small">🤫 Keep it a secret!</p>
-          <button class="btn secondary" id="hideBtn" type="button">Hide it again</button>
-        </div>
+      <h2 class="center" style="margin-top:8px">Your Secret Santa match</h2>
+      <button class="gift" id="gift" type="button" aria-label="Open the present to reveal your match">
+        <span class="lid"></span><span class="box"></span>
+      </button>
+      <p class="center muted small" id="tapHint">Tap the present (make sure no one's peeking!)</p>
+      <div id="match" class="match hidden">
+        <p class="center match-label">You're getting PJs for</p>
+        <p class="center match-name" id="matchName"></p>
+        <p class="label" style="margin-bottom:8px">Their sizes</p>
+        <div id="theirSizes"></div>
+        <button class="btn secondary hidden" id="checkAgainBtn" type="button">Check again</button>
+        <div id="eventNote" class="notice hidden"></div>
+        <p class="center muted small" style="margin-top:14px">🤫 Keep it a secret!</p>
+        <button class="btn secondary" id="hideBtn" type="button">Hide it again</button>
       </div>
 
       <hr>
@@ -134,7 +128,8 @@
   const SESSION_KEY = "pj-session";
   let people = [];
   let current = null;   // name being joined / logged in
-  let session = null;   // { name, auth, priv, shrimp }
+  let session = null;   // { name, auth, shrimp }
+  let mine = null;      // { me: {...sizes}, match: {name, ...sizes} }
 
   const show = (v) => { VIEWS.forEach((x) => $(x).classList.toggle("hidden", x !== v)); window.scrollTo(0, 0); };
   const loading = (msg) => { $("loadingMsg").textContent = msg || "Loading…"; show("loading"); };
@@ -158,10 +153,7 @@
       chips.setAttribute("role", "radiogroup");
       chips.setAttribute("aria-label", label);
       const other = document.createElement("input");
-      other.type = "text";
-      other.className = "other hidden";
-      other.maxLength = 40;
-      other.placeholder = ph;
+      other.type = "text"; other.className = "other hidden"; other.maxLength = 40; other.placeholder = ph;
       other.id = prefix + k + "Other";
       other.setAttribute("aria-label", "Other " + label);
       SIZES.forEach((s) => {
@@ -200,9 +192,7 @@
     if (!r) return "";
     return r.value === "Other" ? $(prefix + k + "Other").value.trim() : r.value;
   }
-  function readSizes(prefix) {
-    return { top: getSize(prefix, "top"), bottom: getSize(prefix, "bot"), notes: $(prefix + "notes").value.trim() };
-  }
+  const readSizes = (prefix) => ({ top: getSize(prefix, "top"), bottom: getSize(prefix, "bot"), notes: $(prefix + "notes").value.trim() });
   function fillSizes(prefix, row) {
     row = row || {};
     setSize(prefix, "top", row.top);
@@ -234,7 +224,7 @@
     });
   }
   const getShrimp = (group) => { const r = document.querySelector(`input[name="${group}"]:checked`); return r ? r.value : ""; };
-  function clearShrimp(group) { document.querySelectorAll(`input[name="${group}"]`).forEach((r) => (r.checked = false)); }
+  const clearShrimp = (group) => document.querySelectorAll(`input[name="${group}"]`).forEach((r) => (r.checked = false));
 
   function sizesBox(row, emptyText) {
     const box = document.createElement("div");
@@ -261,21 +251,12 @@
     session = s;
     if (remember) PJ.store.set(SESSION_KEY, s); else PJ.store.del(SESSION_KEY);
   }
-  function signOut() { session = null; PJ.store.del(SESSION_KEY); }
-
-  async function loadPeople() {
-    const j = await PJ.get({ action: "list" });
-    people = j.people || [];
-    return j;
-  }
+  function signOut() { session = null; mine = null; PJ.store.del(SESSION_KEY); }
 
   // ---------- screens ----------
   function showPick() {
     const box = $("names");
     box.innerHTML = "";
-    if (!people.length) {
-      box.innerHTML = '<p class="muted">The organizer hasn\'t added anyone yet. Check back soon!</p>';
-    }
     people.forEach((p) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -291,16 +272,13 @@
 
   function choose(p) {
     current = p.name;
-    if (!p.joined) {
-      setText("jName", p.name);
-      buildSizes($("joinSizes"), "j");
-      clearShrimp("joinShrimp");
-      $("joinShrimpName").value = "";
-      errBox("joinErr", "");
-      show("join");
-    } else {
-      showLogin(p.name, "");
-    }
+    if (p.joined) return showLogin(p.name, "");
+    setText("jName", p.name);
+    buildSizes($("joinSizes"), "j");
+    clearShrimp("joinShrimp");
+    $("joinShrimpName").value = "";
+    errBox("joinErr", "");
+    show("join");
   }
 
   function showLogin(name, msg) {
@@ -312,53 +290,52 @@
     show("login");
   }
 
-  async function goHome() {
-    loading();
-    try { await loadPeople(); } catch (e) { return fail("Couldn't connect", "Check your internet connection and try again."); }
-    const me = PJ.findPerson(people, session.name);
-    if (!me) { signOut(); return showPick(); }
-    if (!me.joined) { signOut(); return choose(me); }
+  function renderTheirSizes() {
+    const m = mine.match;
+    const ts = $("theirSizes");
+    ts.innerHTML = "";
+    ts.appendChild(sizesBox(m, `${m.name} hasn't added their sizes yet. Check back soon. Just open this link again!`));
+    $("checkAgainBtn").classList.toggle("hidden", PJ.hasSizes(m));
+  }
 
-    let match = null;
-    if (me.hasMatch) {
-      try {
-        const p = await PJ.get({ action: "person", name: me.name });
-        match = await PJ.openMatch(session.priv, p.match);
-      } catch (e) {
-        signOut();
-        return showLogin(me.name, "Please unlock with your secret shrimp again.");
-      }
-    }
-
-    setText("hName", me.name);
+  function renderHome() {
+    setText("hName", session.name);
     const sh = shrimpById(session.shrimp);
-    $("myShrimp").textContent = "🦐";
+    $("myShrimp").textContent = sh ? "🦐" : "";
     $("myShrimp").style.filter = sh ? `hue-rotate(${sh.hue}deg) saturate(1.35)` : "";
     $("myShrimp").title = sh ? "Your shrimp: " + sh.label : "";
-
     $("mySizes").innerHTML = "";
-    $("mySizes").appendChild(sizesBox(me, "You haven't added your sizes yet."));
-
-    if (!match) {
-      const joined = people.filter((p) => p.joined).length;
-      const waiting = people.filter((p) => !p.joined).map((p) => p.name);
-      $("progress").textContent = `${joined} of ${people.length} people have joined.` +
-        (waiting.length ? ` Still waiting on: ${waiting.join(", ")}.` : " Everyone's in, so names will be drawn soon!");
-      $("waiting").classList.remove("hidden");
-      $("drawn").classList.add("hidden");
+    $("mySizes").appendChild(sizesBox(mine.me, "You haven't added your sizes yet."));
+    $("gift").classList.remove("open");
+    $("tapHint").classList.remove("hidden");
+    $("match").classList.add("hidden");
+    if (mine.match) {
+      $("matchName").textContent = mine.match.name;
+      renderTheirSizes();
     } else {
-      $("waiting").classList.add("hidden");
-      $("drawn").classList.remove("hidden");
-      $("gift").classList.remove("open");
-      $("tapHint").classList.remove("hidden");
-      $("match").classList.add("hidden");
-      $("matchName").textContent = match.r;
-      const them = PJ.findPerson(people, match.r);
-      const ts = $("theirSizes");
-      ts.innerHTML = '<p class="label" style="margin-bottom:8px">Their sizes</p>';
-      ts.appendChild(sizesBox(them, `${match.r} hasn't added their sizes yet. Check back soon!`));
+      $("matchName").textContent = "…";
+      $("theirSizes").innerHTML = '<p class="muted">Names are being redrawn. Check back soon!</p>';
     }
     show("home");
+  }
+
+  // Ask the sheet for my sizes + my match (needs my secret-shrimp token).
+  async function fetchMine() {
+    mine = await PJ.post({ action: "me", name: session.name, auth: session.auth });
+  }
+
+  async function goHome() {
+    loading();
+    try { await fetchMine(); }
+    catch (e) {
+      if (/not signed in|isn't on the list/.test(e.message)) {
+        const n = session.name;
+        signOut();
+        return showLogin(n, "Please unlock with your secret shrimp again.");
+      }
+      return fail("Couldn't connect", "Check your internet connection and try again.");
+    }
+    renderHome();
   }
 
   // ---------- events ----------
@@ -377,19 +354,17 @@
     btn.disabled = true;
     btn.textContent = "Making your secret shrimp…";
     try {
-      const acct = await PJ.createAccount(PJ.passcode(shrimp, sname));
-      await PJ.post({ action: "signup", name: current, publicKey: acct.publicKey, locked: acct.locked, salt: acct.salt, auth: acct.auth, ...s });
-      saveSession({ name: current, auth: acct.auth, priv: acct.priv, shrimp }, $("joinRemember").checked);
-      await goHome();
+      const salt = PJ.newSalt();
+      const auth = await PJ.authFor(PJ.passcode(shrimp, sname), salt);
+      mine = await PJ.post({ action: "signup", name: current, salt, auth, ...s });
+      saveSession({ name: current, auth, shrimp }, $("joinRemember").checked);
+      renderHome();
     } catch (err) {
-      if (String(err.message) === "taken") {
-        showLogin(current, `Someone already joined as ${current}. If that was you, unlock below. If not, tell the organizer.`);
-      } else {
-        errBox("joinErr", "Couldn't save. Check your internet connection and try again.");
-      }
+      if (err.message === "taken") showLogin(current, `Someone already joined as ${current}. If that was you, unlock below. If not, tell the organizer.`);
+      else errBox("joinErr", "Couldn't save. Check your internet connection and try again.");
     }
     btn.disabled = false;
-    btn.textContent = "Join the swap 🦐";
+    btn.textContent = "Join & see my match 🎁";
   };
 
   $("loginForm").onsubmit = async (e) => {
@@ -401,18 +376,21 @@
     const btn = $("loginBtn");
     btn.disabled = true;
     btn.textContent = "Checking…";
-    let p;
-    try { p = await PJ.get({ action: "person", name: current }); }
-    catch (err) { btn.disabled = false; btn.textContent = "Unlock 🔓"; return errBox("loginErr", "Couldn't connect. Try again."); }
     try {
-      const u = await PJ.unlock(PJ.passcode(shrimp, sname), p.salt, p.locked);
-      saveSession({ name: current, auth: u.auth, priv: u.priv, shrimp }, $("loginRemember").checked);
-      btn.disabled = false; btn.textContent = "Unlock 🔓";
-      await goHome();
+      const { salt } = await PJ.get({ action: "salt", name: current });
+      const auth = await PJ.authFor(PJ.passcode(shrimp, sname), salt);
+      session = { name: current, auth, shrimp };
+      await fetchMine();
+      saveSession(session, $("loginRemember").checked);
+      renderHome();
     } catch (err) {
-      btn.disabled = false; btn.textContent = "Unlock 🔓";
-      errBox("loginErr", "That's not the right shrimp. Check the color and the name, then try again.");
+      session = null;
+      errBox("loginErr", err.message === "not signed in"
+        ? "That's not the right shrimp. Check the color and the name, then try again."
+        : "Couldn't connect. Try again.");
     }
+    btn.disabled = false;
+    btn.textContent = "Unlock 🔓";
   };
 
   $("gift").onclick = () => {
@@ -423,7 +401,7 @@
       $("match").classList.remove("hidden");
       $("match").scrollIntoView({ behavior: "smooth", block: "start" });
     }, 350);
-    PJ.post({ action: "viewed", name: session.name, auth: session.auth }).catch(() => {});
+    if (mine && mine.match) PJ.post({ action: "viewed", name: session.name, auth: session.auth }).catch(() => {});
   };
   $("hideBtn").onclick = () => {
     $("match").classList.add("hidden");
@@ -431,10 +409,16 @@
     $("tapHint").classList.remove("hidden");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  $("checkAgainBtn").onclick = async () => {
+    const b = $("checkAgainBtn");
+    b.disabled = true; b.textContent = "Checking…";
+    try { await fetchMine(); renderTheirSizes(); } catch (e) {}
+    b.disabled = false; b.textContent = "Check again";
+  };
 
   $("editBtn").onclick = () => {
     buildSizes($("editSizes"), "e");
-    fillSizes("e", PJ.findPerson(people, session.name));
+    fillSizes("e", mine.me);
     errBox("editErr", "");
     show("edit");
   };
@@ -446,14 +430,13 @@
     const btn = $("editSave");
     btn.disabled = true; btn.textContent = "Saving…";
     try {
-      await PJ.post({ action: "sizes", name: session.name, auth: session.auth, ...s });
-      btn.disabled = false; btn.textContent = "Save";
-      await goHome();
+      mine = await PJ.post({ action: "sizes", name: session.name, auth: session.auth, ...s });
+      renderHome();
     } catch (err) {
-      btn.disabled = false; btn.textContent = "Save";
-      if (String(err.message) === "not signed in") { const n = session.name; signOut(); return showLogin(n, "Please unlock with your secret shrimp again."); }
-      errBox("editErr", "Couldn't save. Check your internet connection and try again.");
+      if (err.message === "not signed in") { const n = session.name; signOut(); showLogin(n, "Please unlock with your secret shrimp again."); }
+      else errBox("editErr", "Couldn't save. Check your internet connection and try again.");
     }
+    btn.disabled = false; btn.textContent = "Save";
   };
   $("switchBtn").onclick = () => { signOut(); showPick(); };
 
@@ -465,9 +448,13 @@
     if (PJ.cfg.note) { $("eventNote").textContent = PJ.cfg.note; $("eventNote").classList.remove("hidden"); }
     if (!PJ.cfg.apiUrl) return fail("Almost ready!", "The organizer hasn't finished setting things up yet. Try again later.");
     if (!window.crypto || !crypto.subtle) return fail("Browser too old", "This page needs a newer browser. Try opening the link in Safari or Chrome.");
+    let list;
+    try { list = await PJ.get({ action: "list" }); }
+    catch (e) { return fail("Couldn't connect", "Check your internet connection and try again."); }
+    people = list.people || [];
+    if (!list.drawn || !people.length) return fail("Almost ready! 🦐", "The organizer hasn't drawn names yet. Check back soon!");
     session = PJ.store.get(SESSION_KEY);
-    if (session && session.name && session.priv) return goHome();
-    try { await loadPeople(); } catch (e) { return fail("Couldn't connect", "Check your internet connection and try again."); }
+    if (session && session.name && session.auth) return goHome();
     showPick();
   }
   init();

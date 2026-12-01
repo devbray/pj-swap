@@ -5,51 +5,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PJ Swap Organizer</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#123b2c">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<meta name="theme-color" content="#ffd6e0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌈</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap wide">
-  <div class="brand">🎄 PJ Swap · Organizer</div>
+  <div class="brand"><span class="rainbow-text">PJ Swap Organizer</span></div>
 
-  <section class="card" id="peopleCard">
-    <h1>1. Who's in?</h1>
-    <p class="muted">Type everyone's name (yours too). Pick each person's partner so partners can't get each other.</p>
-    <div class="col-heads"><span>Name</span><span>Partner</span><span></span></div>
-    <div id="rows"></div>
-    <button class="btn secondary small" id="addBtn" type="button">+ Add person</button>
-    <label class="check">
-      <input type="checkbox" id="noMutual" checked>
-      <span>Try to avoid two people getting each other (A gets B and B gets A).</span>
-    </label>
-    <p class="error-text hidden" id="drawErr"></p>
-    <button class="btn" id="drawBtn" type="button">2. Draw names 🎲</button>
-    <p class="muted small center" style="margin-top:10px">The draw happens on this device. Nobody is shown who got whom, not even you.</p>
+  <section class="card" id="authCard">
+    <h1>Organizer sign-in</h1>
+    <p class="muted">Enter the organizer password you put in the Google Apps Script (ADMIN_CODE).</p>
+    <form id="authForm">
+      <input type="text" id="adminCode" autocomplete="off" aria-label="Organizer password" placeholder="Organizer password">
+      <p class="error-text hidden" id="authErr"></p>
+      <button class="btn" type="submit" id="authBtn">Sign in</button>
+    </form>
   </section>
 
-  <section class="card hidden" id="linksCard">
-    <h1>3. Send everyone their link</h1>
-    <p>Each person gets <strong>their own</strong> link. Tap <strong>Share</strong> to text it, or <strong>Copy</strong> and paste it into a message.</p>
-    <div class="notice warn">🤫 Each link shows that person's match. <strong>Don't open anyone else's link</strong>, or you'll see who they got (and they'll be told someone else opened it first). Open only your own.</div>
-    <div id="links"></div>
-    <div class="btn-row">
-      <button class="btn secondary" id="copyAllBtn" type="button">Copy all links</button>
-      <button class="btn secondary" id="downloadBtn" type="button">Save backup file</button>
-    </div>
-    <p class="muted small" style="margin-top:12px">Save a backup in case someone loses their text. The links are only saved in this browser, so keep that file somewhere safe and don't open it in front of anyone.</p>
-    <p class="muted small" id="drawnAt"></p>
-  </section>
+  <div id="main" class="hidden">
+    <section class="card">
+      <h1>1. Who's in?</h1>
+      <p class="muted">Type everyone's name (yours too). Pick each person's partner so partners can't get each other.</p>
+      <div class="col-heads"><span>Name</span><span>Partner</span><span></span></div>
+      <div id="rows"></div>
+      <button class="btn secondary small" id="addBtn" type="button">+ Add person</button>
+      <p class="error-text hidden" id="peopleErr"></p>
+      <p class="notice good hidden" id="peopleOk">Saved ✓</p>
+      <button class="btn" id="saveBtn" type="button">Save list</button>
+      <p class="muted small hidden" id="lockedNote">Names are drawn, so the list is locked. Undo the draw below to change it.</p>
+    </section>
 
-  <section class="card hidden" id="statusCard">
-    <h1>4. Who's done?</h1>
-    <p class="muted">See who has opened their link and filled in sizes. Matches are never shown here.</p>
-    <div id="status"></div>
-    <button class="btn secondary" id="statusBtn" type="button">Check now</button>
-  </section>
+    <section class="card">
+      <h1>2. Send the link</h1>
+      <p>Everyone gets the <strong>same link</strong>. Send it in your family group chat. Each person taps their name, adds sizes, and makes a secret shrimp.</p>
+      <div class="linkbox" id="siteUrl"></div>
+      <div class="btn-row">
+        <button class="btn" id="shareBtn" type="button">Share</button>
+        <button class="btn secondary" id="copyBtn" type="button">Copy message</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h1>3. Who's joined?</h1>
+      <div id="status"></div>
+      <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
+      <p class="muted small" style="margin-top:12px"><strong>Reset</strong> is for someone who forgot their secret shrimp. They'll join again (their sizes are kept). If names were already drawn, you'll need to draw again afterwards.</p>
+    </section>
+
+    <section class="card">
+      <h1>4. Draw names</h1>
+      <div id="drawState"></div>
+      <label class="check"><input type="checkbox" id="noMutual" checked><span>Try to avoid two people getting each other (A gets B and B gets A).</span></label>
+      <p class="error-text hidden" id="drawErr"></p>
+      <button class="btn" id="drawBtn" type="button">Draw names 🎲</button>
+      <button class="btn link hidden" id="undrawBtn" type="button">Undo the draw</button>
+      <p class="muted small center" style="margin-top:10px">Each match is locked with that person's secret shrimp before it's saved. Nobody can see who got whom, not even you.</p>
+    </section>
+
+    <p class="center"><button class="btn link" id="signOutBtn" type="button" style="color:#5a4a8a">Sign out of organizer</button></p>
+  </div>
 </div>
 
 <script src="config.js"></script>
@@ -57,18 +75,37 @@
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const KEY = "pj-setup-v1";
-  const saved = PJ.store.get(KEY) || {};
+  const ADMIN_KEY = "pj-admin";
+  let admin = PJ.store.get(ADMIN_KEY) || "";
+  let people = [];
+  let drawn = false;
+  let rows = [];
   const newId = () => Math.random().toString(36).slice(2, 10);
-  let rows = saved.rows || Array.from({ length: 7 }, () => ({ id: newId(), name: "", partner: "" }));
-  let links = saved.links || null; // [{ name, url }]
-  let drawnAt = saved.drawnAt || null;
-  if (saved.noMutual === false) $("noMutual").checked = false;
-
   const byId = (id) => rows.find((r) => r.id === id);
-  function save() {
-    PJ.store.set(KEY, { rows, links, drawnAt, noMutual: $("noMutual").checked });
-  }
+  const errBox = (id, msg) => { const e = $(id); e.textContent = msg || ""; e.classList.toggle("hidden", !msg); };
+  const siteUrl = new URL("./", location.href).href;
+  const message = `🦐🌈 It's Christmas PJ swap time! Tap the link, pick your name, add your PJ sizes and make your secret shrimp. Once everyone's in, we'll draw names! ${siteUrl}`;
+
+  // ---------- sign in ----------
+  $("authForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const code = $("adminCode").value.trim();
+    if (!PJ.cfg.apiUrl) return errBox("authErr", "config.js doesn't have the Google Apps Script URL yet.");
+    $("authBtn").disabled = true;
+    try {
+      await PJ.post({ action: "admin_check", admin: code });
+      admin = code;
+      PJ.store.set(ADMIN_KEY, admin);
+      errBox("authErr", "");
+      await start();
+    } catch (err) {
+      errBox("authErr", String(err.message).includes("ADMIN_CODE") ? err.message : "That's not the organizer password.");
+    }
+    $("authBtn").disabled = false;
+  };
+  $("signOutBtn").onclick = () => { PJ.store.del(ADMIN_KEY); location.reload(); };
+
+  async function adminPost(body) { return PJ.post({ ...body, admin }); }
 
   // ---------- people rows ----------
   function renderRows() {
@@ -78,55 +115,42 @@
       const row = document.createElement("div");
       row.className = "person-row";
       const name = document.createElement("input");
-      name.type = "text";
-      name.placeholder = "Name";
-      name.maxLength = 40;
-      name.value = r.name;
+      name.type = "text"; name.placeholder = "Name"; name.maxLength = 40; name.value = r.name;
       name.setAttribute("aria-label", "Name");
-      name.oninput = () => { r.name = name.value; refreshSelects(); save(); };
+      name.disabled = drawn;
+      name.oninput = () => { r.name = name.value; refreshSelects(); };
       const sel = document.createElement("select");
-      sel.className = "partner";
-      sel.dataset.id = r.id;
+      sel.className = "partner"; sel.dataset.id = r.id; sel.disabled = drawn;
       sel.setAttribute("aria-label", "Partner");
-      sel.onchange = () => { setPartner(r, sel.value); refreshSelects(); save(); };
+      sel.onchange = () => { setPartner(r, sel.value); refreshSelects(); };
       const x = document.createElement("button");
-      x.type = "button";
-      x.className = "x-btn";
-      x.textContent = "×";
-      x.title = "Remove";
+      x.type = "button"; x.className = "x-btn"; x.textContent = "×"; x.title = "Remove";
       x.setAttribute("aria-label", "Remove person");
-      x.onclick = () => {
-        setPartner(r, "");
-        rows = rows.filter((o) => o !== r);
-        renderRows();
-        save();
-      };
+      x.disabled = drawn;
+      x.onclick = () => { setPartner(r, ""); rows = rows.filter((o) => o !== r); renderRows(); };
       row.append(name, sel, x);
       box.appendChild(row);
     });
     refreshSelects();
+    $("addBtn").classList.toggle("hidden", drawn);
+    $("saveBtn").classList.toggle("hidden", drawn);
+    $("lockedNote").classList.toggle("hidden", !drawn);
   }
   function refreshSelects() {
     document.querySelectorAll("select.partner").forEach((sel) => {
       const r = byId(sel.dataset.id);
-      sel.innerHTML = "";
-      const none = document.createElement("option");
-      none.value = "";
-      none.textContent = "No partner";
-      sel.appendChild(none);
+      sel.innerHTML = '<option value="">No partner</option>';
       rows.forEach((o) => {
         if (o.id === r.id || !o.name.trim()) return;
         const opt = document.createElement("option");
-        opt.value = o.id;
-        opt.textContent = o.name.trim();
+        opt.value = o.id; opt.textContent = o.name.trim();
         sel.appendChild(opt);
       });
       const p = byId(r.partner);
       sel.value = p && p.name.trim() ? r.partner : "";
     });
   }
-  // Partners are always linked both ways.
-  function setPartner(r, pid) {
+  function setPartner(r, pid) { // partners are always linked both ways
     const old = byId(r.partner);
     if (old && old.partner === r.id) old.partner = "";
     r.partner = pid || "";
@@ -140,146 +164,169 @@
   $("addBtn").onclick = () => {
     rows.push({ id: newId(), name: "", partner: "" });
     renderRows();
-    save();
     const inputs = $("rows").querySelectorAll("input");
     inputs[inputs.length - 1].focus();
   };
-  $("noMutual").onchange = save;
-
-  // ---------- draw ----------
-  $("drawBtn").onclick = async () => {
-    const err = $("drawErr");
-    err.classList.add("hidden");
-    const people = rows.filter((r) => r.name.trim());
-    const names = people.map((r) => r.name.trim());
-    const fail = (m) => { err.textContent = m; err.classList.remove("hidden"); };
-    if (names.length < 3) return fail("Add at least 3 people.");
+  $("saveBtn").onclick = async () => {
+    errBox("peopleErr", "");
+    $("peopleOk").classList.add("hidden");
+    const list = rows.filter((r) => r.name.trim());
     const seen = new Set();
-    for (const n of names) {
-      if (seen.has(n.toLowerCase())) return fail(`"${n}" is listed twice. Give everyone a different name (like "Mike S." and "Mike J.").`);
-      seen.add(n.toLowerCase());
+    for (const r of list) {
+      const n = r.name.trim().toLowerCase();
+      if (seen.has(n)) return errBox("peopleErr", `"${r.name.trim()}" is listed twice. Give everyone a different name.`);
+      seen.add(n);
     }
-    if (links && !confirm(
-      "You already drew names.\n\nDrawing again gives everyone a NEW match, and any links you already sent will show the OLD match.\n\nOnly do this if you haven't sent the links yet. Draw again?"
-    )) return;
-
-    const blocked = [];
-    people.forEach((r) => {
-      const p = byId(r.partner);
-      if (p && p.name.trim()) blocked.push([r.name.trim(), p.name.trim()]);
-    });
-    const result = PJ.drawNames(names, blocked, $("noMutual").checked);
-    if (!result) return fail("There's no way to draw names with these partner rules. Try removing a partner pairing or adding a person.");
-
-    const year = PJ.cfg.year || new Date().getFullYear();
-    const base = new URL("./", location.href).href;
-    links = [];
-    for (const g of names) {
-      const token = await PJ.sealToken({ g, r: result.get(g), y: year });
-      links.push({ name: g, url: base + "#" + token });
+    if (list.length < 3) return errBox("peopleErr", "Add at least 3 people.");
+    const removedJoined = people.filter((p) => p.joined && !list.some((r) => PJ.norm(r.name) === PJ.norm(p.name)));
+    if (removedJoined.length && !confirm(`${removedJoined.map((p) => p.name).join(", ")} already joined. Removing or renaming them deletes their sign-up. Continue?`)) return;
+    $("saveBtn").disabled = true;
+    try {
+      await adminPost({
+        action: "admin_people",
+        people: list.map((r) => { const p = byId(r.partner); return { name: r.name.trim(), partner: p ? p.name.trim() : "" }; }),
+      });
+      $("peopleOk").classList.remove("hidden");
+      setTimeout(() => $("peopleOk").classList.add("hidden"), 2500);
+      await refresh();
+    } catch (err) {
+      errBox("peopleErr", err.message);
     }
-    drawnAt = new Date().toISOString();
-    save();
-    renderLinks();
-    $("linksCard").scrollIntoView({ behavior: "smooth" });
+    $("saveBtn").disabled = false;
   };
 
-  // ---------- links ----------
-  const message = (l) =>
-    `🎄 Hi ${l.name}! Here's your link for the Christmas PJ swap. Fill in your sizes and find out who you're getting PJs for. This link is just for you, so don't share it! ${l.url}`;
-
-  async function copyText(text, btn) {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (e) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
+  // ---------- share ----------
+  $("siteUrl").textContent = siteUrl;
+  if (!navigator.share) $("shareBtn").classList.add("hidden");
+  $("shareBtn").onclick = () => navigator.share({ text: message }).catch(() => {});
+  $("copyBtn").onclick = async () => {
+    try { await navigator.clipboard.writeText(message); }
+    catch (e) {
+      const ta = document.createElement("textarea"); ta.value = message; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
     }
-    const old = btn.textContent;
-    btn.textContent = "Copied ✓";
-    setTimeout(() => (btn.textContent = old), 1500);
-  }
-
-  function renderLinks() {
-    if (!links) return;
-    $("linksCard").classList.remove("hidden");
-    $("statusCard").classList.remove("hidden");
-    const box = $("links");
-    box.innerHTML = "";
-    links.forEach((l) => {
-      const row = document.createElement("div");
-      row.className = "link-row";
-      const who = document.createElement("span");
-      who.className = "who";
-      who.textContent = l.name;
-      row.appendChild(who);
-      if (navigator.share) {
-        const s = document.createElement("button");
-        s.type = "button";
-        s.className = "btn small";
-        s.textContent = "Share";
-        s.onclick = () => navigator.share({ text: message(l) }).catch(() => {});
-        row.appendChild(s);
-      }
-      const c = document.createElement("button");
-      c.type = "button";
-      c.className = "btn small secondary";
-      c.textContent = "Copy";
-      c.onclick = () => copyText(message(l), c);
-      row.appendChild(c);
-      box.appendChild(row);
-    });
-    $("drawnAt").textContent = drawnAt ? "Names drawn " + PJ.fmtDate(drawnAt) + "." : "";
-  }
-  $("copyAllBtn").onclick = () =>
-    copyText(links.map((l) => `${l.name}: ${l.url}`).join("\n\n"), $("copyAllBtn"));
-  $("downloadBtn").onclick = () => {
-    const text =
-      "Christmas PJ Swap links\n" +
-      "DON'T open other people's links, or you'll see their match.\n\n" +
-      links.map((l) => `${l.name}:\n${l.url}`).join("\n\n") + "\n";
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    a.download = "pj-swap-links.txt";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    $("copyBtn").textContent = "Copied ✓";
+    setTimeout(() => ($("copyBtn").textContent = "Copy message"), 1500);
   };
 
   // ---------- status ----------
-  $("statusBtn").onclick = async () => {
+  function renderStatus() {
     const box = $("status");
-    if (!PJ.cfg.apiUrl) {
-      box.innerHTML = '<p class="error-text">The Google Sheet isn\'t connected yet (config.js has no apiUrl).</p>';
-      return;
-    }
-    box.innerHTML = '<p class="muted">Checking…</p>';
-    try {
-      const sheet = await PJ.list();
-      const t = document.createElement("table");
-      t.className = "status";
-      t.innerHTML = "<thead><tr><th>Name</th><th>Opened link</th><th>Sizes</th></tr></thead>";
-      const tb = document.createElement("tbody");
-      (links || []).forEach((l) => {
-        const p = PJ.findPerson(sheet, l.name);
-        const tr = document.createElement("tr");
-        [l.name, p && p.opened ? "✓ " + PJ.fmtDate(p.opened) : "Not yet", PJ.hasSizes(p) ? "✓ Done" : "Not yet"]
-          .forEach((v) => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
-        tb.appendChild(tr);
+    box.innerHTML = "";
+    if (!people.length) { box.innerHTML = '<p class="muted">Save your list first.</p>'; return; }
+    const t = document.createElement("table");
+    t.className = "status";
+    t.innerHTML = "<thead><tr><th>Name</th><th>Joined</th><th>Saw match</th><th></th></tr></thead>";
+    const tb = document.createElement("tbody");
+    people.forEach((p) => {
+      const tr = document.createElement("tr");
+      [p.name, p.joined ? "✓" : "Not yet", p.viewed ? "✓" : (drawn ? "Not yet" : "–")].forEach((v) => {
+        const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
       });
-      t.appendChild(tb);
-      box.innerHTML = "";
-      box.appendChild(t);
-    } catch (e) {
-      box.innerHTML = '<p class="error-text">Couldn\'t reach the Google Sheet. Check the apiUrl in config.js.</p>';
+      const td = document.createElement("td");
+      if (p.joined) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "btn small secondary"; b.textContent = "Reset";
+        b.onclick = async () => {
+          if (!confirm(`Reset ${p.name}? They'll need to join again and make a new secret shrimp.` +
+            (drawn ? `\n\nNames are already drawn, so you'll need to draw again once ${p.name} rejoins. Everyone gets a new match.` : ""))) return;
+          b.disabled = true;
+          try { await adminPost({ action: "admin_reset", name: p.name }); await refresh(); }
+          catch (err) { alert(err.message); b.disabled = false; }
+        };
+        td.appendChild(b);
+      }
+      tr.appendChild(td);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    box.appendChild(t);
+    const joined = people.filter((p) => p.joined).length;
+    const p = document.createElement("p");
+    p.className = "muted small"; p.style.marginTop = "10px";
+    p.textContent = `${joined} of ${people.length} joined.`;
+    box.appendChild(p);
+  }
+
+  // ---------- draw ----------
+  function renderDraw() {
+    const state = $("drawState");
+    const joined = people.filter((p) => p.joined).length;
+    const missing = people.some((p) => p.joined && !p.hasMatch);
+    if (drawn && missing) {
+      state.innerHTML = '<div class="notice warn">Someone was reset after the draw. Once they rejoin, draw again.</div>';
+    } else if (drawn) {
+      state.innerHTML = '<div class="notice good"><strong>✓ Names are drawn!</strong> Tell everyone to open the link again to see who they got.</div>';
+    } else if (people.length && joined === people.length) {
+      state.innerHTML = '<div class="notice good">Everyone has joined. Ready to draw!</div>';
+    } else {
+      state.innerHTML = `<p class="muted">You can draw once everyone has joined (${joined} of ${people.length} so far).</p>`;
+    }
+    $("drawBtn").textContent = drawn ? "Draw again 🎲" : "Draw names 🎲";
+    $("drawBtn").disabled = !people.length || joined < people.length;
+    $("undrawBtn").classList.toggle("hidden", !drawn);
+  }
+
+  $("drawBtn").onclick = async () => {
+    errBox("drawErr", "");
+    if (drawn && !confirm("Draw again? Everyone gets a NEW match. Only do this if nobody has bought PJs yet!")) return;
+    const names = people.map((p) => p.name);
+    const blocked = people.filter((p) => p.partner).map((p) => [p.name, p.partner]);
+    const result = PJ.drawNames(names, blocked, $("noMutual").checked);
+    if (!result) return errBox("drawErr", "There's no way to draw names with these partner rules. Try removing a partner pairing.");
+    $("drawBtn").disabled = true;
+    $("drawBtn").textContent = "Drawing…";
+    try {
+      const year = PJ.cfg.year || new Date().getFullYear();
+      const matches = {};
+      for (const p of people) matches[p.name] = await PJ.sealMatch(p.publicKey, { r: result.get(p.name), y: year });
+      await adminPost({ action: "admin_draw", matches });
+      await refresh();
+    } catch (err) {
+      errBox("drawErr", err.message);
+      renderDraw();
     }
   };
+  $("undrawBtn").onclick = async () => {
+    if (!confirm("Undo the draw? Everyone's match is erased. You can edit the list and draw again.")) return;
+    try { await adminPost({ action: "admin_undraw" }); await refresh(); }
+    catch (err) { errBox("drawErr", err.message); }
+  };
 
-  renderRows();
-  renderLinks();
+  // ---------- load ----------
+  async function refresh() {
+    const j = await PJ.get({ action: "list" });
+    people = j.people || [];
+    drawn = !!j.drawn;
+    renderStatus();
+    renderDraw();
+    if (drawn || !rows.some((r) => r.name.trim())) loadRows();
+    else renderRows();
+  }
+  function loadRows() {
+    if (!people.length) {
+      rows = Array.from({ length: 7 }, () => ({ id: newId(), name: "", partner: "" }));
+    } else {
+      rows = people.map((p) => ({ id: newId(), name: p.name, partner: "", _p: p.partner }));
+      rows.forEach((r) => {
+        const p = r._p && rows.find((o) => PJ.norm(o.name) === PJ.norm(r._p));
+        if (p) r.partner = p.id;
+      });
+    }
+    renderRows();
+  }
+  $("refreshBtn").onclick = () => refresh().catch(() => alert("Couldn't connect."));
+
+  async function start() {
+    $("authCard").classList.add("hidden");
+    $("main").classList.remove("hidden");
+    try { await refresh(); }
+    catch (e) { $("status").innerHTML = '<p class="error-text">Couldn\'t reach the Google Sheet.</p>'; loadRows(); }
+  }
+
+  if (admin && PJ.cfg.apiUrl) {
+    PJ.post({ action: "admin_check", admin }).then(start).catch(() => { PJ.store.del(ADMIN_KEY); admin = ""; });
+  }
 })();
 </script>
 </body>

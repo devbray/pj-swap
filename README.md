@@ -1,20 +1,18 @@
-# Christmas PJ Swap
+# Christmas PJ Swap 🦐🌈
 
-A Secret Santa for Christmas pajamas. Each person gets a private link. They enter their sizes, then see who they're getting PJs for, along with that person's sizes.
+A Secret Santa for Christmas pajamas, with a rainbow shrimp theme. Everyone gets the same link. Each person taps their name, adds sizes, and makes a **secret shrimp** (pick 1 of 9 rainbow shrimp and give it a name). That's their password. Once everyone has joined, the organizer draws names, and each person unlocks their match plus that person's sizes.
 
 ## How the secret stays secret
-- Names are drawn on the organizer's device. Matches are never displayed during setup.
-- Each person's match is locked inside **their own link** (the part after `#`). It isn't stored on GitHub or in the Google Sheet, and the `#` part is never sent to any server.
-- The Google Sheet only holds names, sizes, and when each link was first opened.
-- The organizer holds every link, so they *could* peek by opening one. If they do, the real owner sees a "this link was first opened on…" warning.
+- When someone joins, their phone creates a lock and key. The key is protected by their secret shrimp.
+- The organizer's draw locks each match so that only that giver's secret shrimp can open it. Then it saves the locked match to the Google Sheet.
+- The sheet only ever holds scrambled matches. Nobody, including the organizer, can see who got whom by looking at the sheet.
+- If someone forgets their shrimp, the organizer can **Reset** them. If names were already drawn, the organizer then has to draw again.
 
 ## Files
 - `index.html`: the page family members see
-- `setup.html`: the organizer page (enter names and partners, draw, share links, check progress)
-- `config.js`: settings (Google Sheet web-app URL, year, optional note)
-- `google-apps-script.js`: paste into the Google Sheet's Apps Script
+- `setup.html`: the organizer page (names and partners, share link, who's joined, draw)
+- `config.js`: settings (Google Apps Script URL, year, optional note)
+- `google-apps-script.js`: paste into the Google Sheet's Apps Script (set `ADMIN_CODE` first)
 
 ## Next year
-1. Make a new Google Sheet with the same script and put its URL in `config.js`. You can also just delete the rows in the old sheet.
-2. Change `year` in `config.js`.
-3. Open `setup.html`, draw again, and send the new links.
+Clear the rows in the sheet (or make a new sheet with the same script), change `year` in `config.js`, and start again.

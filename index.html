@@ -35,17 +35,19 @@
       <div class="names" id="names"></div>
     </section>
 
-    <!-- First visit: sizes + secret shrimp -->
-    <section id="join" class="hidden">
-      <h1>Hi <span class="jName"></span>! 🎄</h1>
-      <p>Everyone gets new PJs to wear on Christmas Day, picked by their Secret Santa. Add your sizes, make your secret shrimp, and you'll see who you're getting PJs for.</p>
-      <form id="joinForm" novalidate>
-        <h2 class="step"><span>1</span> Your PJ sizes</h2>
-        <p class="muted small">Only your Secret Santa will see these.</p>
-        <div id="joinSizes"></div>
-
-        <h2 class="step"><span>2</span> Make your secret shrimp</h2>
-        <p class="muted small">This is your password, so nobody else can peek at your match. Pick something you'll remember!</p>
+    <!-- First visit, step 1: secret shrimp -->
+    <section id="secret" class="hidden">
+      <p class="stepper">Step 1 of 3</p>
+      <h1>Hi <span class="jName"></span>! Make your secret shrimp 🦐</h1>
+      <div class="notice">
+        🔒 <strong>This is your password.</strong> You'll need your shrimp's color and name to get back in and see who you got.
+        <ul class="tips">
+          <li>Don't tell anyone, not even your partner!</li>
+          <li>Pick something silly you'll remember.</li>
+          <li>Write it down somewhere only you'll see, just in case.</li>
+        </ul>
+      </div>
+      <form id="secretForm" novalidate>
         <span class="label">Pick your shrimp</span>
         <div class="shrimps" id="joinShrimp" role="radiogroup" aria-label="Pick your shrimp"></div>
         <div class="field">
@@ -54,9 +56,22 @@
           <p class="muted small" style="margin-top:6px">Capital letters and spaces don't matter.</p>
         </div>
         <label class="check"><input type="checkbox" id="joinRemember" checked><span>Remember me on this phone</span></label>
-        <p class="error-text hidden" id="joinErr"></p>
-        <button class="btn" type="submit" id="joinBtn">Join &amp; see my match 🎁</button>
+        <p class="error-text hidden" id="secretErr"></p>
+        <button class="btn" type="submit">Next →</button>
         <button class="btn link" type="button" data-back>← That's not me</button>
+      </form>
+    </section>
+
+    <!-- First visit, step 2: sizes -->
+    <section id="sizes" class="hidden">
+      <p class="stepper">Step 2 of 3</p>
+      <h1>Your PJ sizes</h1>
+      <p class="muted">Only your Secret Santa will see these.</p>
+      <form id="sizesForm" novalidate>
+        <div id="joinSizes"></div>
+        <p class="error-text hidden" id="joinErr"></p>
+        <button class="btn" type="submit" id="joinBtn">See who I got 🎁</button>
+        <button class="btn link" type="button" id="sizesBack">← Back</button>
       </form>
     </section>
 
@@ -80,6 +95,7 @@
 
     <!-- Signed in -->
     <section id="home" class="hidden">
+      <p class="stepper hidden" id="homeStep">Step 3 of 3</p>
       <h1>Hi <span class="hName"></span>! <span id="myShrimp"></span></h1>
       <h2 class="center" style="margin-top:8px">Your Secret Santa match</h2>
       <button class="gift" id="gift" type="button" aria-label="Open the present to reveal your match">
@@ -123,7 +139,7 @@
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const VIEWS = ["loading", "error", "pick", "join", "login", "home", "edit"];
+  const VIEWS = ["loading", "error", "pick", "secret", "sizes", "login", "home", "edit"];
   const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "Other"];
   const SESSION_KEY = "pj-session";
   let people = [];
@@ -277,8 +293,9 @@
     buildSizes($("joinSizes"), "j");
     clearShrimp("joinShrimp");
     $("joinShrimpName").value = "";
+    errBox("secretErr", "");
     errBox("joinErr", "");
-    show("join");
+    show("secret");
   }
 
   function showLogin(name, msg) {
@@ -298,7 +315,8 @@
     $("checkAgainBtn").classList.toggle("hidden", PJ.hasSizes(m));
   }
 
-  function renderHome() {
+  function renderHome(firstTime) {
+    $("homeStep").classList.toggle("hidden", !firstTime);
     setText("hName", session.name);
     const sh = shrimpById(session.shrimp);
     $("myShrimp").textContent = sh ? "🦐" : "";
@@ -342,14 +360,21 @@
   // ---------- events ----------
   document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = showPick));
 
-  $("joinForm").onsubmit = async (e) => {
+  $("secretForm").onsubmit = (e) => {
+    e.preventDefault();
+    if (!getShrimp("joinShrimp")) return errBox("secretErr", "Pick your shrimp!");
+    if (PJ.normWord($("joinShrimpName").value).length < 2) return errBox("secretErr", "Give your shrimp a name.");
+    errBox("secretErr", "");
+    show("sizes");
+  };
+  $("sizesBack").onclick = () => show("secret");
+
+  $("sizesForm").onsubmit = async (e) => {
     e.preventDefault();
     const s = readSizes("j");
     const shrimp = getShrimp("joinShrimp");
     const sname = $("joinShrimpName").value;
     if (!s.top || !s.bottom) return errBox("joinErr", "Please pick a top size and a bottom size.");
-    if (!shrimp) return errBox("joinErr", "Pick your shrimp!");
-    if (PJ.normWord(sname).length < 2) return errBox("joinErr", "Give your shrimp a name.");
     errBox("joinErr", "");
     const btn = $("joinBtn");
     btn.disabled = true;
@@ -359,13 +384,13 @@
       const auth = await PJ.authFor(PJ.passcode(shrimp, sname), salt);
       mine = await PJ.post({ action: "signup", name: current, salt, auth, ...s });
       saveSession({ name: current, auth, shrimp }, $("joinRemember").checked);
-      renderHome();
+      renderHome(true);
     } catch (err) {
       if (err.message === "taken") showLogin(current, `Someone already joined as ${current}. If that was you, unlock below. If not, tell the organizer.`);
       else errBox("joinErr", "Couldn't save. Check your internet connection and try again.");
     }
     btn.disabled = false;
-    btn.textContent = "Join & see my match 🎁";
+    btn.textContent = "See who I got 🎁";
   };
 
   $("loginForm").onsubmit = async (e) => {
